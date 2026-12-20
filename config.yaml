@@ -1,0 +1,38 @@
+version: "1.0"
+project:
+  name: "playground-series-s6e12"
+  problem_type: "binary_classification"  # binary_classification, multiclass, regression
+
+data:
+  dataset_dir: "data/playground-series-s6e12"
+  schema_file: "schema.json"
+  train_file: "train.csv"
+  val_file: "val.csv"
+  test_file: "test.csv"
+
+run:
+  max_experiments_per_run: 50
+  runs_dir: "runs"
+  reports_dir: "reports"
+  memory_dir: "memory"
+
+evaluation:
+  primary_metric: "log_loss"
+  metric_direction: "minimize"           # minimize, maximize
+  latency_percentile: 95
+  max_inference_latency_ms: 15.0
+
+resource_limits:
+  max_train_time_seconds: 400
+  max_inference_time_seconds: 25
+  max_memory_gb: 8.0
+  max_artifact_size_mb: 500.0
+  cpu_affinity_cores: [0, 1, 2, 3]
+
+agent:
+  model: "ollama/qwen2.5-coder:14b"   # Any LiteLLM model (ollama/..., gemini/..., gpt-..., anthropic/...)
+  api_base: null                       # Optional custom URL (e.g., http://localhost:11434 or vLLM endpoint)
+  temperature: 0.2
+  max_tokens_per_run: 5000000
+  max_steps_per_run: 250
+

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML R&amp;D Leaderboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --best-bg: rgba(34, 197, 94, 0.14);
+      --best-border: #22c55e;
+      --fail-text: #f87171;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    tr.best-row {
+      background: var(--best-bg);
+    }
+    tr.best-row td:first-child {
+      border-left: 3px solid var(--best-border);
+    }
+    .status-failed {
+      color: var(--fail-text);
+      font-weight: 600;
+    }
+    .empty {
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 id="title">ML R&amp;D Leaderboard</h1>
+      <div class="meta" id="meta">Waiting for leaderboard_data.js...</div>
+    </div>
+    <div class="controls">
+      <label>
+        <input type="checkbox" id="autorefresh" />
+        Auto-refresh (5s)
+      </label>
+    </div>
+  </div>
+
+  <div class="table-wrap" id="table-container">
+    <div class="empty">No experiments recorded yet.</div>
+  </div>
+
+  <script src="leaderboard_data.js"></script>
+  <script>
+    (function () {
+      const meta = window.LEADERBOARD_META || {};
+      const rows = Array.isArray(window.LEADERBOARD_ROWS) ? window.LEADERBOARD_ROWS : [];
+
+      const titleEl = document.getElementById("title");
+      const metaEl = document.getElementById("meta");
+      const container = document.getElementById("table-container");
+      const refreshCheckbox = document.getElementById("autorefresh");
+
+      titleEl.textContent = meta.title || "ML R&D Leaderboard";
+      metaEl.textContent = [
+        meta.scope ? "Scope: " + meta.scope : null,
+        meta.primary_metric ? "Metric: " + meta.primary_metric + " (" + (meta.metric_direction || "") + ")" : null,
+        meta.updated_at ? "Updated: " + meta.updated_at : null,
+        "Rows: " + rows.length,
+      ].filter(Boolean).join(" | ");
+
+      if (rows.length > 0) {
+        const columns = Object.keys(rows[0]);
+        const metricKey = columns.includes("test_primary_metric")
+          ? "test_primary_metric"
+          : (columns.includes("val_primary_metric") ? "val_primary_metric" : null);
+
+        let bestIndex = -1;
+        if (metricKey) {
+          let bestVal = null;
+          const minimize = meta.metric_direction !== "maximize";
+          rows.forEach((row, idx) => {
+            if (row.status && row.status !== "SUCCESS") return;
+            const num = Number(row[metricKey]);
+            if (Number.isNaN(num)) return;
+            if (bestVal === null || (minimize ? num < bestVal : num > bestVal)) {
+              bestVal = num;
+              bestIndex = idx;
+            }
+          });
+        }
+
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        columns.forEach((col) => {
+          const th = document.createElement("th");
+          th.textContent = col;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        rows.forEach((row, idx) => {
+          const tr = document.createElement("tr");
+          if (idx === bestIndex) tr.classList.add("best-row");
+          columns.forEach((col) => {
+            const td = document.createElement("td");
+            const val = row[col];
+            td.textContent = val === null || val === undefined ? "" : String(val);
+            if (col === "status" && val !== "SUCCESS") {
+              td.classList.add("status-failed");
+            }
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        container.innerHTML = "";
+        container.appendChild(table);
+      }
+
+      const storageKey = "ml_harness_autorefresh";
+      refreshCheckbox.checked = sessionStorage.getItem(storageKey) === "1";
+      refreshCheckbox.addEventListener("change", () => {
+        sessionStorage.setItem(storageKey, refreshCheckbox.checked ? "1" : "0");
+        if (refreshCheckbox.checked) {
+          setTimeout(() => window.location.reload(), 5000);
+        }
+      });
+      if (refreshCheckbox.checked) {
+        setTimeout(() => window.location.reload(), 5000);
+      }
+    })();
+  </script>
+</body>
+</html>
