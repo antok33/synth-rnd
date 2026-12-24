@@ -85,3 +85,17 @@ def test_load_config_rejects_non_positive_max_experiments(tmp_path: Path) -> Non
 
     with pytest.raises(ValueError, match="max_experiments_per_run must be >= 1"):
         load_config(bad_config)
+
+
+def test_load_config_parses_plateau_section(tmp_path: Path) -> None:
+    """Verify plateau settings load from YAML and invalid values are rejected."""
+    root_config_path = Path(__file__).resolve().parent.parent / "config.yaml"
+    raw = yaml.safe_load(root_config_path.read_text(encoding="utf-8"))
+    loaded = load_config(root_config_path, base_dir=tmp_path)
+    assert loaded.plateau.patience == raw["plateau"]["patience"]
+
+    raw["plateau"]["patience"] = 0
+    bad_config = tmp_path / "bad_config.yaml"
+    bad_config.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="plateau.patience must be >= 1"):
+        load_config(bad_config)

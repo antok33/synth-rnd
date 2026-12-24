@@ -1,10 +1,10 @@
 version: "1.0"
 project:
-  name: "playground-series-s6e12"
+  name: "employee-attr"
   problem_type: "binary_classification"  # binary_classification, multiclass, regression
 
 data:
-  dataset_dir: "data/playground-series-s6e12"
+  dataset_dir: "data/employee-attr"
   schema_file: "schema.json"
   train_file: "train.csv"
   val_file: "val.csv"
@@ -36,3 +36,5 @@ agent:
   max_tokens_per_run: 5000000
   max_steps_per_run: 250
 
+plateau:
+  patience: 15        # successful experiments without a gain without a new best before the agent is asked to reconsider its strategy
