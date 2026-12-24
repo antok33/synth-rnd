@@ -60,6 +60,16 @@ uv run python -m src.orchestrator --config config.yaml --run-id run_001 --model 
 uv run python -m src.orchestrator --config config.yaml --run-id run_001 --model gemini/gemini-2.5-flash
 ```
 
+## Kaggle Competitions
+
+The harness will be optimized by participating in Kaggle competitions. Each competition serves as a real-world benchmark: the harness runs autonomously on the competition data, and what works (and what does not) feeds back into the harness itself (prompts, loop logic, constraints).
+
+The results of every competition the harness participates in will be reported in this repository.
+
+| Competition | Metric | Harness result | Notes |
+| --- | --- | --- | --- |
+| _No competitions yet_ | | | |
+
 ## Tested Models
 
 - `gemini-flash-3.8`
