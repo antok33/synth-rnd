@@ -297,3 +297,37 @@ def test_run_autonomous_loop_recovers_from_transient_api_error(
     assert result.stopped_reason == "api_error"
     assert result.experiments_run == 1  # auto baseline exp_001
     assert result.test_evaluated is True  # best_exp_id (exp_001) still evaluated on test
+
+
+def test_run_autonomous_loop_forces_strategy_change_on_plateau(tmp_path: Path) -> None:
+    """Verify the proposal prompt gains a PROGRESS CHECK once patience is exhausted."""
+    config_path, _ = _setup_run_fixture(tmp_path)
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw["run"]["max_experiments_per_run"] = 4
+    raw["plateau"] = {"patience": 1}
+    config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    config = load_config(config_path)
+
+    responses = [
+        _make_llm_response([("c1", "propose_experiment", {"notes": "tweak"})]),
+        _make_llm_response([("c2", "propose_experiment", {"notes": "stop", "stop_run": True})]),
+        _make_llm_response(
+            [("c3", "finish_run", {"selections": [], "memory_summary": "- plateau."})]
+        ),
+    ]
+    user_prompts: list[str] = []
+
+    def fake_completion(**kwargs: Any) -> SimpleNamespace:
+        user_prompts.append(kwargs["messages"][1]["content"])
+        return responses[len(user_prompts) - 1]
+
+    run_autonomous_loop(
+        config,
+        config_path=config_path,
+        run_id="r_plateau",
+        completion_fn=fake_completion,
+        show_progress=False,
+    )
+
+    assert "PROGRESS CHECK" not in user_prompts[0]  # only the baseline exists
+    assert "PROGRESS CHECK" in user_prompts[1]  # exp_002 did not beat the baseline

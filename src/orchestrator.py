@@ -21,6 +21,7 @@ from tqdm import tqdm
 from src.config import HarnessConfig, load_config
 from src.data_loader import DatasetSchema, load_dataset_schema, load_dev_splits
 from src.memory import append_use_case_memory, read_use_case_memory
+from src.plateau import build_plateau_prompt, detect_plateau
 from src.runner import (
     create_experiment_from_template,
     evaluate_selected_on_test,
@@ -587,6 +588,14 @@ def run_autonomous_loop(
                 f"Propose {exp_id} by calling propose_experiment. Provide ONLY the file(s) you "
                 "want to change (leave unchanged files omitted), or set stop_run=true."
             )
+            plateau_rows = _read_leaderboard_rows(run_dir)
+            plateau_state = detect_plateau(
+                plateau_rows,
+                metric_direction=config.evaluation.metric_direction,
+                patience=config.plateau.patience,
+            )
+            if plateau_state.is_plateau:
+                user_prompt += build_plateau_prompt(plateau_state, rows=plateau_rows)
 
             try:
                 tool_name, args, step_usage = _call_single_tool(
@@ -730,7 +739,10 @@ def run_autonomous_loop(
         if best_exp_id is not None:
             selections: list[tuple[str, str]] = []
             summary = f"- Best validation experiment: {best_exp_id} ({best_metric})."
-            if usage_total.total_tokens < config.agent.max_tokens_per_run:
+            if (
+                usage_total.total_tokens < config.agent.max_tokens_per_run
+                and stopped_reason != "api_error"
+            ):
                 lb_csv = (run_dir / "leaderboard.csv").read_text(encoding="utf-8").strip()
                 finish_prompt = (
                     f"Run '{run_id}' experiments are complete. Leaderboard:\n{lb_csv}\n\n"

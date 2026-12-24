@@ -148,6 +148,19 @@ class AgentConfig:
 
 
 @dataclass(frozen=True)
+class PlateauConfig:
+    """Plateau detection settings for the experiment loop.
+
+    Attributes
+    ----------
+    patience : int
+        Successful experiments without a new best that make the agent reconsider its strategy.
+    """
+
+    patience: int
+
+
+@dataclass(frozen=True)
 class HarnessConfig:
     """Top-level configuration for the ML R&D Harness.
 
@@ -167,6 +180,8 @@ class HarnessConfig:
         Compute and storage resource limits.
     agent : AgentConfig
         Provider-agnostic LLM orchestrator settings.
+    plateau : PlateauConfig
+        Plateau detection settings.
     """
 
     version: str
@@ -176,6 +191,7 @@ class HarnessConfig:
     evaluation: EvaluationConfig
     resource_limits: ResourceLimitsConfig
     agent: AgentConfig
+    plateau: PlateauConfig
 
 
 def _resolve_path(raw_path: str, *, base_dir: Path) -> Path:
@@ -280,6 +296,14 @@ def _parse_agent(raw: dict[str, Any]) -> AgentConfig:
     )
 
 
+def _parse_plateau(raw: dict[str, Any]) -> PlateauConfig:
+    """Parse the optional ``plateau`` config section."""
+    patience = int(raw.get("patience", 10))
+    if patience < 1:
+        raise ValueError(f"plateau.patience must be >= 1, got {patience}")
+    return PlateauConfig(patience=patience)
+
+
 def load_config(config_path: Path, *, base_dir: Path | None = None) -> HarnessConfig:
     """Load and validate ``config.yaml`` into a ``HarnessConfig`` dataclass.
 
@@ -307,4 +331,5 @@ def load_config(config_path: Path, *, base_dir: Path | None = None) -> HarnessCo
         evaluation=_parse_evaluation(raw_data["evaluation"]),
         resource_limits=_parse_resource_limits(raw_data["resource_limits"]),
         agent=_parse_agent(raw_data.get("agent", {})),
+        plateau=_parse_plateau(raw_data.get("plateau", {})),
     )
