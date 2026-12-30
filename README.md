@@ -11,6 +11,21 @@ Lightweight, provider-agnostic ML R&D harness that runs isolated experiments (`d
 3. **Live Leaderboard (0 Tokens):** Each run updates `runs/<run_id>/leaderboard.csv` and `leaderboard_data.js` so `runs/<run_id>/leaderboard.html` auto-refreshes in your browser.
 4. **Hidden Test & Memory:** At the end of the run, the harness evaluates the agent's selected experiments on `test` into `reports/global_leaderboard.csv` (`reports/leaderboard.html`) and saves learnings to `memory/<use-case-name>.md`.
 
+## Agent Roles
+
+The harness, not the model, picks who acts. The rules are in `src/roles/rules.py`, and each role's prompt is a Markdown file in `templates/roles/`.
+
+| Role | When | May change |
+| --- | --- | --- |
+| Data explorer | At the start, and every `plateau.patience` experiments without a new best | Nothing: its script studies the training data and records data facts |
+| Feature engineer | Takes turns with the modeller | `data_preprocessing.py` |
+| Modeller | Takes turns with the feature engineer | `training.py`, `predict.py` |
+| Ensembler | Every `roles.ensemble_every` experiments, after two successful model experiments | `training.py`, `predict.py` |
+
+Data facts are kept in `memory/<use-case-name>.findings.md` and shown to every role. Each prompt also says whether the last experiment was kept or discarded. Set `roles.explore: false` to switch the explorer off.
+
+The explorer's script runs in a temporary folder with the training split only, and agent code gets no API keys. **This is not a sandbox:** that code runs with your user account.
+
 ## Setup
 
 ```bash

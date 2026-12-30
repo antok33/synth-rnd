@@ -24,6 +24,8 @@ def _setup_run_fixture(tmp_path: Path) -> tuple[Path, Path]:
     raw["data"]["val_file"] = "val.csv"
     raw["data"]["test_file"] = "test.csv"
     raw["run"]["max_experiments_per_run"] = 2
+    # Scripted LLM replies in the loop tests stay in step without the extra explorer calls.
+    raw["roles"]["explore"] = False
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")

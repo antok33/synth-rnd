@@ -39,6 +39,7 @@ from src.leaderboard import (
 
 
 DEFAULT_EXPERIMENT_TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "experiment"
+PASSED_ENV_VARS = ("PATH", "HOME", "TMPDIR", "LANG")
 SINGLE_THREAD_ENV_VARS = {
     "OMP_NUM_THREADS": "1",
     "OPENBLAS_NUM_THREADS": "1",
@@ -341,9 +342,13 @@ def _worker_run_test(config_path: Path, *, exp_dir: Path, result_path: Path) -> 
     result_path.write_text(json.dumps(payload), encoding="utf-8")
 
 
-def _build_isolated_env() -> dict[str, str]:
-    """Build subprocess environment with single-thread BLAS/OpenMP variables."""
-    env = os.environ.copy()
+def build_isolated_env() -> dict[str, str]:
+    """Build the environment of code written by the agent.
+
+    Only basic variables are passed on, so API keys never reach it, and BLAS/OpenMP are
+    single-threaded.
+    """
+    env = {key: os.environ[key] for key in PASSED_ENV_VARS if key in os.environ}
     env.update(SINGLE_THREAD_ENV_VARS)
     return env
 
@@ -422,7 +427,7 @@ def run_experiment(
                 str(result_path),
             ],
             cwd=repo_root,
-            env=_build_isolated_env(),
+            env=build_isolated_env(),
             capture_output=True,
             text=True,
             timeout=timeout_sec,
@@ -534,7 +539,7 @@ def evaluate_selected_on_test(
                 str(result_path),
             ],
             cwd=repo_root,
-            env=_build_isolated_env(),
+            env=build_isolated_env(),
             capture_output=True,
             text=True,
             timeout=timeout_sec,

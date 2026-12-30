@@ -161,6 +161,31 @@ class PlateauConfig:
 
 
 @dataclass(frozen=True)
+class RolesConfig:
+    """Settings of the agent roles.
+
+    Attributes
+    ----------
+    explore : bool
+        Whether the data explorer runs at the start and on a plateau.
+    ensemble_every : int
+        Every this many experiments the ensembler takes a turn.
+    analysis_timeout_seconds : int
+        Longest an analysis script may run.
+    max_analysis_chars : int
+        Script output shown to the model.
+    max_findings_chars : int
+        Size of the data facts kept and shown to every role.
+    """
+
+    explore: bool = True
+    ensemble_every: int = 4
+    analysis_timeout_seconds: int = 300
+    max_analysis_chars: int = 12_000
+    max_findings_chars: int = 8_000
+
+
+@dataclass(frozen=True)
 class HarnessConfig:
     """Top-level configuration for the ML R&D Harness.
 
@@ -182,6 +207,8 @@ class HarnessConfig:
         Provider-agnostic LLM orchestrator settings.
     plateau : PlateauConfig
         Plateau detection settings.
+    roles : RolesConfig
+        Agent role settings.
     """
 
     version: str
@@ -192,6 +219,7 @@ class HarnessConfig:
     resource_limits: ResourceLimitsConfig
     agent: AgentConfig
     plateau: PlateauConfig
+    roles: RolesConfig
 
 
 def _resolve_path(raw_path: str, *, base_dir: Path) -> Path:
@@ -304,6 +332,24 @@ def _parse_plateau(raw: dict[str, Any]) -> PlateauConfig:
     return PlateauConfig(patience=patience)
 
 
+def _parse_roles(raw: dict[str, Any]) -> RolesConfig:
+    """Parse the optional ``roles`` config section."""
+    defaults = RolesConfig()
+    numbers = {
+        name: int(raw.get(name, getattr(defaults, name)))
+        for name in (
+            "ensemble_every",
+            "analysis_timeout_seconds",
+            "max_analysis_chars",
+            "max_findings_chars",
+        )
+    }
+    for name, value in numbers.items():
+        if value < 1:
+            raise ValueError(f"roles.{name} must be >= 1, got {value}")
+    return RolesConfig(explore=bool(raw.get("explore", defaults.explore)), **numbers)
+
+
 def load_config(config_path: Path, *, base_dir: Path | None = None) -> HarnessConfig:
     """Load and validate ``config.yaml`` into a ``HarnessConfig`` dataclass.
 
@@ -332,4 +378,5 @@ def load_config(config_path: Path, *, base_dir: Path | None = None) -> HarnessCo
         resource_limits=_parse_resource_limits(raw_data["resource_limits"]),
         agent=_parse_agent(raw_data.get("agent", {})),
         plateau=_parse_plateau(raw_data.get("plateau", {})),
+        roles=_parse_roles(raw_data.get("roles", {})),
     )
