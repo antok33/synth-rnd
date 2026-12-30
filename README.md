@@ -61,6 +61,8 @@ Update `project`, `data`, `evaluation`, `resource_limits`, and `agent` in `confi
 
 ## Running the Autonomous Agent
 
+The short form is `make run RUN_ID=<id> [CONFIG=<file>]` (`CONFIG` defaults to `config.yaml`). Run `make` to see all commands.
+
 ```bash
 # Using the model configured in config.yaml (with live progress bar & token counter)
 uv run python -m src.orchestrator --config config.yaml --run-id run_001

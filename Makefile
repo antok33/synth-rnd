@@ -1,7 +1,11 @@
-.PHONY: help test verify format
+.PHONY: help run test verify format
 
 # Plain `make` shows the menu.
 .DEFAULT_GOAL := help
+
+# Settings of `make run`, overridable on the command line.
+CONFIG ?= config.yaml
+RUN_ID ?=
 
 # Terminal colors
 BOLD  := \033[1m
@@ -15,7 +19,11 @@ help: ## Show this menu
 	@printf '\n  $(BOLD)$(GREEN)synth-rnd$(RESET)  $(DIM)Autonomous ML R&D Harness$(RESET)\n\n'
 	@printf '  $(BOLD)Usage:$(RESET) make $(CYAN)<target>$(RESET)\n\n'
 	@awk -F ':.*## ' '/^[a-zA-Z_-]+:.*## / {printf "    $(CYAN)%-10s$(RESET) %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
-	@printf '\n'
+	@printf '\n  $(BOLD)Start a run:$(RESET) make run RUN_ID=$(CYAN)<id>$(RESET) [CONFIG=$(CYAN)$(CONFIG)$(RESET)]\n\n'
+
+run: ## Start a run (needs RUN_ID, takes CONFIG)
+	@test -n "$(RUN_ID)" || { echo "RUN_ID is missing: make run RUN_ID=<id> [CONFIG=<file>]"; exit 1; }
+	uv run python -m src.orchestrator --config "$(CONFIG)" --run-id "$(RUN_ID)"
 
 test: ## Run the unit tests
 	uv run pytest
