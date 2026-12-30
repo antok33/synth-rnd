@@ -1,4 +1,4 @@
-"""Per-use-case markdown memory reader and updater across runs."""
+"""Per-use-case memory across runs: run summaries and data facts."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -77,3 +77,21 @@ def append_use_case_memory(
             handle.write(section)
 
     return memory_path
+
+
+def get_findings_path(config: HarnessConfig) -> Path:
+    """Return the file that holds the data facts of the configured use case."""
+    return config.run.memory_dir / f"{config.project.name}.findings.md"
+
+
+def read_findings(config: HarnessConfig) -> str:
+    """Return the saved data facts, or an empty string."""
+    path = get_findings_path(config)
+    return path.read_text(encoding="utf-8").strip() if path.exists() else ""
+
+
+def save_findings(config: HarnessConfig, *, findings: str) -> None:
+    """Replace the saved data facts, cut to ``roles.max_findings_chars``."""
+    path = get_findings_path(config)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(findings.strip()[: config.roles.max_findings_chars] + "\n", encoding="utf-8")

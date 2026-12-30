@@ -9,13 +9,12 @@ import pytest
 import yaml
 
 from src.config import load_config
+from src.experiments import detect_failing_file, validate_and_write_file
+from src.llm import TokenUsage
 from src.orchestrator import (
-    TokenUsage,
-    _detect_failing_file,
     _format_postfix,
     _is_better_metric,
     _next_experiment_number,
-    _validate_and_write_file,
     build_system_prompt,
     run_autonomous_loop,
 )
@@ -51,10 +50,10 @@ def test_validate_and_write_file_rejects_bad_syntax_and_filename(tmp_path: Path)
     exp_dir.mkdir(parents=True, exist_ok=True)
 
     with pytest.raises(ValueError, match="Invalid experiment filename"):
-        _validate_and_write_file(exp_dir, filename="test.csv", content="x = 1\n")
+        validate_and_write_file(exp_dir, filename="test.csv", content="x = 1\n")
 
     with pytest.raises(ValueError, match="SyntaxError"):
-        _validate_and_write_file(
+        validate_and_write_file(
             exp_dir,
             filename="training.py",
             content="[omitted; use read_exp_file if needed]",
@@ -63,11 +62,11 @@ def test_validate_and_write_file_rejects_bad_syntax_and_filename(tmp_path: Path)
 
 def test_detect_failing_file_identifies_module() -> None:
     """Verify _detect_failing_file extracts the failing module from traceback notes."""
-    assert _detect_failing_file('File ".../data_preprocessing.py", line 10') == (
+    assert detect_failing_file('File ".../data_preprocessing.py", line 10') == (
         "data_preprocessing.py"
     )
-    assert _detect_failing_file('File ".../predict.py", line 5') == "predict.py"
-    assert _detect_failing_file("some generic error") == "training.py"
+    assert detect_failing_file('File ".../predict.py", line 5') == "predict.py"
+    assert detect_failing_file("some generic error") == "training.py"
 
 
 def test_run_autonomous_loop_auto_baseline_proposes_and_finishes(tmp_path: Path) -> None:
@@ -274,7 +273,7 @@ def test_run_autonomous_loop_recovers_from_transient_api_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Verify transient OSError retries once and persistent failure still evaluates best model."""
-    monkeypatch.setattr("src.orchestrator.time.sleep", lambda _: None)
+    monkeypatch.setattr("src.llm.time.sleep", lambda _: None)
     config_path, _ = _setup_run_fixture(tmp_path)
     config = load_config(config_path)
 
@@ -331,3 +330,52 @@ def test_run_autonomous_loop_forces_strategy_change_on_plateau(tmp_path: Path) -
 
     assert "PROGRESS CHECK" not in user_prompts[0]  # only the baseline exists
     assert "PROGRESS CHECK" in user_prompts[1]  # exp_002 did not beat the baseline
+
+
+def test_run_autonomous_loop_explores_then_assigns_roles(tmp_path: Path) -> None:
+    """The explorer records facts first, then each role gets only its own files."""
+    config_path, _ = _setup_run_fixture(tmp_path)
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw["roles"]["explore"] = True
+    raw["run"]["max_experiments_per_run"] = 3
+    config_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    config = load_config(config_path)
+    prompts: dict[str, list[str]] = {}
+    offered: list[set[str]] = []
+
+    def fake_completion(**kwargs: Any) -> SimpleNamespace:
+        function = kwargs["tools"][0]["function"]
+        name = function["name"]
+        prompts.setdefault(name, []).append(kwargs["messages"][1]["content"])
+        args: dict[str, Any]
+        if name == "run_analysis":
+            args = {"script": "print('positive rate 0.5')"}
+        elif name == "record_findings":
+            args = {"findings": "F1: balanced target"}
+        elif name == "propose_experiment":
+            offered.append(set(function["parameters"]["properties"]))
+            # Not the modeller's to change on its turn, nor the feature engineer's.
+            args = {"notes": "idea", "predict_py": "raise RuntimeError('not allowed')\n"}
+        else:
+            args = {"selections": [], "memory_summary": "- done"}
+        return _make_llm_response([("c", name, args)])
+
+    result = run_autonomous_loop(
+        config,
+        config_path=config_path,
+        run_id="r_roles",
+        completion_fn=fake_completion,
+        show_progress=False,
+    )
+
+    assert result.experiments_run == 3
+    assert "positive rate 0.5" in prompts["record_findings"][0]
+    feature_prompt = prompts["propose_experiment"][0]
+    assert "F1: balanced target" in feature_prompt
+    assert "feature engineer" in feature_prompt
+    assert offered[0] == {"notes", "data_preprocessing_py", "stop_run"}
+    assert offered[1] == {"notes", "training_py", "predict_py", "stop_run"}
+    # The unchanged copy did not beat the baseline, and the next role is told so.
+    assert "exp_002 was DISCARDED" in prompts["propose_experiment"][1]
+    feature_dir = config.run.runs_dir / "r_roles" / "exp_002"
+    assert "not allowed" not in (feature_dir / "predict.py").read_text(encoding="utf-8")

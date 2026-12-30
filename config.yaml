@@ -1,14 +1,14 @@
 version: "1.0"
 project:
-  name: "employee-attr"
+  name: "dummy-project"
   problem_type: "binary_classification"  # binary_classification, multiclass, regression
 
 data:
-  dataset_dir: "data/employee-attr"
+  dataset_dir: "data/dummy-project"
   schema_file: "schema.json"
-  train_file: "train.csv"
-  val_file: "val.csv"
-  test_file: "test.csv"
+  train_file: "train.parquet"
+  val_file: "val.parquet"
+  test_file: "test.parquet"
 
 run:
   max_experiments_per_run: 50
@@ -17,24 +17,31 @@ run:
   memory_dir: "memory"
 
 evaluation:
-  primary_metric: "log_loss"
-  metric_direction: "minimize"           # minimize, maximize
+  primary_metric: "roc_auc"
+  metric_direction: "maximize"           # minimize, maximize
   latency_percentile: 95
-  max_inference_latency_ms: 15.0
+  max_inference_latency_ms: 50.0
 
 resource_limits:
   max_train_time_seconds: 400
-  max_inference_time_seconds: 25
+  max_inference_time_seconds: 50
   max_memory_gb: 8.0
   max_artifact_size_mb: 500.0
   cpu_affinity_cores: [0, 1, 2, 3]
 
 agent:
-  model: "ollama/qwen2.5-coder:14b"   # Any LiteLLM model (ollama/..., gemini/..., gpt-..., anthropic/...)
+  model: "gemini/gemini-3.8-flash"     # Any LiteLLM model (ollama/..., gemini/..., gpt-..., anthropic/...)
   api_base: null                       # Optional custom URL (e.g., http://localhost:11434 or vLLM endpoint)
-  temperature: 0.2
+  temperature: 0.2                     # ignored by models that do not support it
   max_tokens_per_run: 5000000
   max_steps_per_run: 250
 
 plateau:
-  patience: 15        # successful experiments without a gain without a new best before the agent is asked to reconsider its strategy
+  patience: 6         # successful experiments without a gain without a new best before the agent is asked to reconsider its strategy
+
+roles:
+  explore: true                  # data explorer at the start and on a plateau
+  ensemble_every: 4              # every 4th experiment, once two model experiments succeeded
+  analysis_timeout_seconds: 300
+  max_analysis_chars: 12000
+  max_findings_chars: 8000

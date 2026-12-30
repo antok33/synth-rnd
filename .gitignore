@@ -13,3 +13,4 @@ data/
 runs/
 reports/
 memory/
+config.local.yaml

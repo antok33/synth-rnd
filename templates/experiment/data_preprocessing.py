@@ -9,6 +9,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
+MAX_CATEGORIES = 20
+
+
 def _coerce_bool_columns(df: pd.DataFrame, *, bool_columns: list[str]) -> pd.DataFrame:
     """Convert boolean columns to float64 so numeric imputers/scalers accept them."""
     if not bool_columns:
@@ -54,7 +57,15 @@ def preprocess_fit(
     categorical_pipe = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+            (
+                "encoder",
+                OneHotEncoder(
+                    handle_unknown="infrequent_if_exist",
+                    # High-cardinality columns would not fit in memory as dense one-hot.
+                    max_categories=MAX_CATEGORIES,
+                    sparse_output=False,
+                ),
+            ),
         ]
     )
 
