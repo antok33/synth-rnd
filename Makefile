@@ -19,7 +19,7 @@ help: ## Show this menu
 	@printf '\n  $(BOLD)$(GREEN)synth-rnd$(RESET)  $(DIM)Autonomous ML R&D Harness$(RESET)\n\n'
 	@printf '  $(BOLD)Usage:$(RESET) make $(CYAN)<target>$(RESET)\n\n'
 	@awk -F ':.*## ' '/^[a-zA-Z_-]+:.*## / {printf "    $(CYAN)%-10s$(RESET) %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
-	@printf '\n  $(BOLD)Start a run:$(RESET) make run RUN_ID=$(CYAN)<id>$(RESET) [CONFIG=$(CYAN)$(CONFIG)$(RESET)]\n\n'
+	@printf '\n  $(BOLD)Start a run:$(RESET) make run RUN_ID=$(CYAN)<id>$(RESET) CONFIG=$(CYAN)$(CONFIG)$(RESET)\n\n'
 
 run: ## Start a run (needs RUN_ID, takes CONFIG)
 	@test -n "$(RUN_ID)" || { echo "RUN_ID is missing: make run RUN_ID=<id> CONFIG=<file>"; exit 1; }
