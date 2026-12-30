@@ -71,7 +71,7 @@ def test_run_experiment_and_end_of_run_test_eval(tmp_path: Path) -> None:
     config = load_config(config_path)
 
     run_id = "run_001"
-    run_dir = config.run.runs_dir / run_id
+    run_dir = config.get_run_dir(run_id)
     create_experiment_from_template(run_dir, experiment_id="exp_001")
 
     entry = run_experiment(
@@ -111,7 +111,7 @@ def test_training_timeout_stops_experiment_and_allows_next(tmp_path: Path) -> No
     config = load_config(config_path)
 
     run_id = "run_timeout"
-    run_dir = config.run.runs_dir / run_id
+    run_dir = config.get_run_dir(run_id)
     slow_dir = create_experiment_from_template(run_dir, experiment_id="exp_001")
     (slow_dir / "training.py").write_text(
         "import time\n"
@@ -151,7 +151,7 @@ def test_direct_sibling_import_in_predict_succeeds(tmp_path: Path) -> None:
     config_path, _ = _setup_run_fixture(tmp_path)
     config = load_config(config_path)
 
-    run_dir = config.run.runs_dir / "run_direct_import"
+    run_dir = config.get_run_dir("run_direct_import")
     exp_dir = create_experiment_from_template(run_dir, experiment_id="exp_001")
     predict_text = (exp_dir / "predict.py").read_text(encoding="utf-8")
     (exp_dir / "predict.py").write_text(

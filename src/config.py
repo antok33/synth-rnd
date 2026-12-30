@@ -62,7 +62,7 @@ class RunConfig:
     max_experiments_per_run : int
         Maximum number of isolated experiments allowed in a single run.
     runs_dir : Path
-        Directory storing per-run folders and experiment pipelines.
+        Directory storing one folder per project, with its runs and experiments.
     reports_dir : Path
         Directory storing the global leaderboard across all runs.
     memory_dir : Path
@@ -220,6 +220,14 @@ class HarnessConfig:
     agent: AgentConfig
     plateau: PlateauConfig
     roles: RolesConfig
+
+    def get_run_dir(self, run_id: str) -> Path:
+        """Return the folder of a run, ``<runs_dir>/<project.name>/<run_id>``."""
+        return self.run.runs_dir / self.project.name / run_id
+
+    def get_memory_dir(self) -> Path:
+        """Return the memory folder of the use case, ``<memory_dir>/<project.name>``."""
+        return self.run.memory_dir / self.project.name
 
 
 def _resolve_path(raw_path: str, *, base_dir: Path) -> Path:

@@ -17,7 +17,7 @@ from src.leaderboard import (
 def test_append_run_leaderboard_writes_csv_js_and_html(tmp_path: Path) -> None:
     """Verify run leaderboard writes CSV, leaderboard_data.js, and leaderboard.html."""
     config = load_config(Path(__file__).resolve().parent.parent / "config.yaml", base_dir=tmp_path)
-    run_dir = config.run.runs_dir / "run_001"
+    run_dir = config.get_run_dir("run_001")
 
     entry_1 = RunLeaderboardEntry(
         experiment_id="exp_001",

@@ -99,3 +99,11 @@ def test_load_config_parses_plateau_section(tmp_path: Path) -> None:
     bad_config.write_text(yaml.safe_dump(raw), encoding="utf-8")
     with pytest.raises(ValueError, match="plateau.patience must be >= 1"):
         load_config(bad_config)
+
+
+def test_run_and_memory_folders_are_grouped_by_project() -> None:
+    """Runs and memory of one use case sit in folders named after the project."""
+    config = load_config(Path(__file__).resolve().parent.parent / "config.yaml")
+
+    assert config.get_run_dir("run_x") == config.run.runs_dir / config.project.name / "run_x"
+    assert config.get_memory_dir() == config.run.memory_dir / config.project.name

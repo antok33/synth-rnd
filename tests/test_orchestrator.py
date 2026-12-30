@@ -130,7 +130,7 @@ def test_run_autonomous_loop_auto_baseline_proposes_and_finishes(tmp_path: Path)
     assert result.test_evaluated is True
     assert result.token_usage.total_tokens == 360
     assert (config.run.reports_dir / "global_leaderboard.csv").exists()
-    assert (config.run.memory_dir / f"{config.project.name}.md").exists()
+    assert (config.get_memory_dir() / "SUMMARY.md").exists()
 
 
 def test_run_autonomous_loop_repairs_failing_experiment(tmp_path: Path) -> None:
@@ -377,5 +377,5 @@ def test_run_autonomous_loop_explores_then_assigns_roles(tmp_path: Path) -> None
     assert offered[1] == {"notes", "training_py", "predict_py", "stop_run"}
     # The unchanged copy did not beat the baseline, and the next role is told so.
     assert "exp_002 was DISCARDED" in prompts["propose_experiment"][1]
-    feature_dir = config.run.runs_dir / "r_roles" / "exp_002"
+    feature_dir = config.get_run_dir("r_roles") / "exp_002"
     assert "not allowed" not in (feature_dir / "predict.py").read_text(encoding="utf-8")

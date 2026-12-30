@@ -635,7 +635,7 @@ def run_autonomous_loop(
     OrchestratorResult
         Summary of experiments run, test evaluation status, and token usage.
     """
-    run_dir = config.run.runs_dir / run_id
+    run_dir = config.get_run_dir(run_id)
     run_dir.mkdir(parents=True, exist_ok=True)
     system_prompt = build_system_prompt(config)
     pbar = tqdm(

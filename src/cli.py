@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "new-exp":
-        run_dir = config.run.runs_dir / args.run_id
+        run_dir = config.get_run_dir(args.run_id)
         exp_dir = create_experiment_from_template(run_dir, experiment_id=args.exp_id)
         print(f"Created experiment: {exp_dir}")
         return 0

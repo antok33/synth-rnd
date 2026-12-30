@@ -6,6 +6,10 @@ from pathlib import Path
 from src.config import HarnessConfig
 
 
+SUMMARY_FILE = "SUMMARY.md"
+FINDINGS_FILE = "FINDINGS.md"
+
+
 def get_memory_path(config: HarnessConfig) -> Path:
     """Return the markdown memory file path for the configured use case.
 
@@ -17,9 +21,9 @@ def get_memory_path(config: HarnessConfig) -> Path:
     Returns
     -------
     Path
-        Path to ``<memory_dir>/<project.name>.md``.
+        Path to ``<memory_dir>/<project.name>/SUMMARY.md``.
     """
-    return config.run.memory_dir / f"{config.project.name}.md"
+    return config.get_memory_dir() / SUMMARY_FILE
 
 
 def read_use_case_memory(config: HarnessConfig) -> str:
@@ -81,7 +85,7 @@ def append_use_case_memory(
 
 def get_findings_path(config: HarnessConfig) -> Path:
     """Return the file that holds the data facts of the configured use case."""
-    return config.run.memory_dir / f"{config.project.name}.findings.md"
+    return config.get_memory_dir() / FINDINGS_FILE
 
 
 def read_findings(config: HarnessConfig) -> str:

@@ -372,7 +372,7 @@ def run_experiment(
     run_id : str
         Identifier of the active run.
     experiment_id : str
-        Identifier of the experiment directory inside ``runs_dir / run_id``.
+        Identifier of the experiment directory inside the run folder.
     notes : str, optional
         Human-readable summary of the experiment hypothesis.
 
@@ -381,7 +381,7 @@ def run_experiment(
     RunLeaderboardEntry
         Recorded leaderboard entry for this experiment.
     """
-    run_dir = config.run.runs_dir / run_id
+    run_dir = config.get_run_dir(run_id)
     exp_dir = run_dir / experiment_id
     if not exp_dir.exists():
         raise FileNotFoundError(f"Experiment directory not found: {exp_dir}")
@@ -503,7 +503,7 @@ def evaluate_selected_on_test(
     if not selections:
         raise ValueError("selections must contain at least one (experiment_id, reason) pair")
 
-    run_dir = config.run.runs_dir / run_id
+    run_dir = config.get_run_dir(run_id)
     val_metrics_by_id: dict[str, float] = {}
     csv_path = run_dir / "leaderboard.csv"
     if csv_path.exists():

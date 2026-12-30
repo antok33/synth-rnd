@@ -6,10 +6,10 @@ Lightweight, provider-agnostic ML R&D harness that runs isolated experiments (`d
 
 ![Harness Workflow](assets/harness-flow.gif)
 
-1. **Context & Memory:** Loads `config.yaml`, `schema.json`, a `train`-only profile (column types and encoded target classes), and prior `memory/<use-case-name>.md`, while restricting imports to packages declared in `pyproject.toml`.
+1. **Context & Memory:** Loads `config.yaml`, `schema.json`, a `train`-only profile (column types and encoded target classes), and prior `memory/<use-case-name>/SUMMARY.md`, while restricting imports to packages declared in `pyproject.toml`.
 2. **Auto-Baseline & Guided Experiment Loop:** The harness scaffolds and runs `exp_001` automatically (0 LLM tokens). For each subsequent experiment up to `max_experiments_per_run`, it clones the current best experiment, asks the LLM which file(s) to modify, validates Python syntax (`ast.parse`), and executes `data_preprocessing.py` → `training.py` → `predict.py` in a single-thread subprocess with per-stage timeouts. On failure, it triggers targeted single-file repair (up to 2 retries) while showing live `tqdm` progress, input/output tokens, and estimated USD cost.
-3. **Live Leaderboard (0 Tokens):** Each run updates `runs/<run_id>/leaderboard.csv` and `leaderboard_data.js` so `runs/<run_id>/leaderboard.html` auto-refreshes in your browser.
-4. **Hidden Test & Memory:** At the end of the run, the harness evaluates the agent's selected experiments on `test` into `reports/global_leaderboard.csv` (`reports/leaderboard.html`) and saves learnings to `memory/<use-case-name>.md`.
+3. **Live Leaderboard (0 Tokens):** Each run updates `runs/<use-case-name>/<run_id>/leaderboard.csv` and `leaderboard_data.js` so `runs/<use-case-name>/<run_id>/leaderboard.html` auto-refreshes in your browser.
+4. **Hidden Test & Memory:** At the end of the run, the harness evaluates the agent's selected experiments on `test` into `reports/global_leaderboard.csv` (`reports/leaderboard.html`) and saves learnings to `memory/<use-case-name>/SUMMARY.md`.
 
 ## Agent Roles
 
@@ -22,7 +22,7 @@ The harness, not the model, picks who acts. The rules are in `src/roles/rules.py
 | Modeller | Takes turns with the feature engineer | `training.py`, `predict.py` |
 | Ensembler | Every `roles.ensemble_every` experiments, after two successful model experiments | `training.py`, `predict.py` |
 
-Data facts are kept in `memory/<use-case-name>.findings.md` and shown to every role. Each prompt also says whether the last experiment was kept or discarded. Set `roles.explore: false` to switch the explorer off.
+Data facts are kept in `memory/<use-case-name>/FINDINGS.md` and shown to every role. Each prompt also says whether the last experiment was kept or discarded. Set `roles.explore: false` to switch the explorer off.
 
 The explorer's script runs in a temporary folder with the training split only, and agent code gets no API keys. **This is not a sandbox:** that code runs with your user account.
 
@@ -91,16 +91,16 @@ The results of every competition the harness participates in will be reported in
 - `gemini/gemini-3.5-flash-lite`
 
 ### Viewing Leaderboards
-- **Live Run Leaderboard:** Open `runs/<run_id>/leaderboard.html` in a browser (enable **Auto-refresh (5s)**).
+- **Live Run Leaderboard:** Open `runs/<use-case-name>/<run_id>/leaderboard.html` in a browser (enable **Auto-refresh (5s)**).
 - **Global Test Leaderboard:** Open `reports/leaderboard.html` after a run finishes.
-- **Use-Case Memory:** Stored in `memory/<use-case-name>.md` and loaded automatically on future runs.
+- **Use-Case Memory:** Stored in `memory/<use-case-name>/SUMMARY.md` and loaded automatically on future runs.
 
 ## Tools & CLI Reference
 
 ### Orchestrator LLM Tools (`src.orchestrator`)
 - `propose_experiment`: Clones the current best experiment and submits `notes` plus only the modified file(s) (`data_preprocessing_py`, `training_py`, `predict_py`), or sets `stop_run=true`.
 - `repair_file`: Triggered automatically on `FAILED` runs (up to 2 retries) to fix only the failing module (`data_preprocessing.py`, `training.py`, or `predict.py`).
-- `finish_run`: Selects one or more successful experiments (`selections`) for out-of-loop hidden test evaluation and writes `memory_summary` to `memory/<use-case-name>.md`.
+- `finish_run`: Selects one or more successful experiments (`selections`) for out-of-loop hidden test evaluation and writes `memory_summary` to `memory/<use-case-name>/SUMMARY.md`.
 
 ### Manual CLI (`src.cli`)
 
