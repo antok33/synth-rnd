@@ -22,7 +22,7 @@ help: ## Show this menu
 	@printf '\n  $(BOLD)Start a run:$(RESET) make run RUN_ID=$(CYAN)<id>$(RESET) [CONFIG=$(CYAN)$(CONFIG)$(RESET)]\n\n'
 
 run: ## Start a run (needs RUN_ID, takes CONFIG)
-	@test -n "$(RUN_ID)" || { echo "RUN_ID is missing: make run RUN_ID=<id> [CONFIG=<file>]"; exit 1; }
+	@test -n "$(RUN_ID)" || { echo "RUN_ID is missing: make run RUN_ID=<id> CONFIG=<file>"; exit 1; }
 	uv run python -m src.orchestrator --config "$(CONFIG)" --run-id "$(RUN_ID)"
 
 test: ## Run the unit tests
