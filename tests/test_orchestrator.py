@@ -131,6 +131,7 @@ def test_run_autonomous_loop_auto_baseline_proposes_and_finishes(tmp_path: Path)
     assert result.token_usage.total_tokens == 360
     assert (config.run.reports_dir / "global_leaderboard.csv").exists()
     assert (config.get_memory_dir() / "SUMMARY.md").exists()
+    assert (config.run.reports_dir / config.project.name / "progress.html").exists()
 
 
 def test_run_autonomous_loop_repairs_failing_experiment(tmp_path: Path) -> None:

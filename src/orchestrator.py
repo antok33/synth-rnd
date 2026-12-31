@@ -28,6 +28,7 @@ from src.leaderboard import RunLeaderboardEntry
 from src.llm import API_ERRORS, TokenUsage, add_usage, call_single_tool
 from src.memory import append_use_case_memory, read_findings, read_use_case_memory
 from src.plateau import PlateauState, build_plateau_prompt, detect_plateau
+from src.plot import write_progress_chart
 from src.roles.explorer import explore_data
 from src.roles.prompts import load_role_prompt
 from src.roles.rules import EXPLORER, Role, choose_role, role_note, should_explore
@@ -679,6 +680,7 @@ def run_autonomous_loop(
     finally:
         pbar.close()
 
+    write_progress_chart(config)
     return OrchestratorResult(
         run_id=run_id,
         experiments_run=len(_read_leaderboard_rows(run_dir)),

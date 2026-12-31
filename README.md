@@ -93,6 +93,7 @@ The results of every competition the harness participates in will be reported in
 - `gemini/gemini-3.5-flash-lite`
 
 ### Viewing Leaderboards
+- **Progress Chart:** `reports/<use-case-name>/progress.html` shows the score of every experiment, run by run. It is written when a run finishes, or with `make plot CONFIG=<file>`.
 - **Live Run Leaderboard:** Open `runs/<use-case-name>/<run_id>/leaderboard.html` in a browser (enable **Auto-refresh (5s)**).
 - **Global Test Leaderboard:** Open `reports/leaderboard.html` after a run finishes.
 - **Use-Case Memory:** Stored in `memory/<use-case-name>/SUMMARY.md` and loaded automatically on future runs.

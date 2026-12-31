@@ -1,4 +1,4 @@
-.PHONY: help run test verify format
+.PHONY: help run plot test verify format
 
 # Plain `make` shows the menu.
 .DEFAULT_GOAL := help
@@ -24,6 +24,9 @@ help: ## Show this menu
 run: ## Start a run (needs RUN_ID, takes CONFIG)
 	@test -n "$(RUN_ID)" || { echo "RUN_ID is missing: make run RUN_ID=<id> CONFIG=<file>"; exit 1; }
 	uv run python -m src.orchestrator --config "$(CONFIG)" --run-id "$(RUN_ID)"
+
+plot: ## Chart all runs of a use case (takes CONFIG)
+	uv run python -m src.plot --config "$(CONFIG)"
 
 test: ## Run the unit tests
 	uv run pytest

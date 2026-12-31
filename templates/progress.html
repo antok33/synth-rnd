@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>$title</title>
+<style>
+  :root { --surface: #fcfcfb; --ink: #0b0b0b; --muted: #52514e; --grid: #e4e3df;
+          --score: #2a78d6; --best: #eb6834; }
+  @media (prefers-color-scheme: dark) {
+    :root { --surface: #1a1a19; --ink: #ffffff; --muted: #c3c2b7; --grid: #34342f;
+            --score: #3987e5; --best: #d95926; }
+  }
+  body { background: var(--surface); color: var(--ink); font: 14px system-ui, sans-serif; margin: 24px; }
+  p, summary { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .grid { stroke: var(--grid); }
+  .run { stroke: var(--muted); stroke-dasharray: 3 4; }
+  .score { fill: var(--score); stroke: var(--surface); stroke-width: 2; }
+  .best { fill: none; stroke: var(--best); stroke-width: 2; }
+  .failed { stroke: var(--muted); stroke-width: 2; }
+  .key { display: inline-block; width: 14px; height: 4px; margin: 0 6px 2px 16px; vertical-align: middle; }
+  td, th { padding: 2px 10px; text-align: left; border-bottom: 1px solid var(--grid); }
+</style>
+</head>
+<body>
+<h2>$title</h2>
+<p><span class="key" style="background: var(--score); height: 8px; width: 8px; border-radius: 50%"></span>experiment score
+<span class="key" style="background: var(--best)"></span>best so far
+<span style="margin-left: 16px">× failed or timed out</span></p>
+<div class="scroll">$chart</div>
+<details><summary>Table</summary>
+<table><tr><th>run</th><th>experiment</th><th>status</th><th>score</th></tr>
+$table
+</table></details>
+</body>
+</html>
